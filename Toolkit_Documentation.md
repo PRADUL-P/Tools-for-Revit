@@ -159,7 +159,73 @@ The tools are organized under the **LUDARP** tab in the pyRevit ribbon across fo
 
 ---
 
-## 4. Installation Steps
+## 4. Upcoming Tools (In Testing Phase)
+
+The tools listed below are currently maintained and tested inside `testing.extension` (`BIMToolkit.tab`) ahead of graduation into the **LUDARP** release branch:
+
+| Tool Name | Panel (Testing) | Summary |
+| :--- | :--- | :--- |
+| **Auto Dimension** | Detailing | Complete multi-tier & local detailing dimensions for lines, grids, structure, walls, and openings. |
+| **Filter Creator** | FilterOverride | Batch create Revit Parameter View Filters from worksets, discipline presets, or custom rules. |
+| **Workset Creator** | Worksets | Batch create worksets from ISO 19650 / discipline presets, pasted text, or manual input. |
+| **Attach Link** | Links | Attach web URLs or local files (PDF/DOCX/DWG) to Families, Types, or Text Notes. |
+| **Open Link** | Links | Launch attached URLs or documents directly from selected Revit elements or Text Notes. |
+| **Place Link Note** | Links | Place clickable linked annotation notes on drawing views or sheets. |
+| **Link Manager** | Links | Scan Active View or Entire Project to list all Families and Text Notes with attached links. |
+| **Export PDF With Links** | Links | Export sheets to PDF with clickable `/Subtype /Link` hyperlink overlays (+ `file-exported.py` hook). |
+| **Parameter Inspector** | Inspect | Display sorted Instance and Type parameter tables (values, storage types, read-only flags). |
+| **View Audit** | Inspect | Identify unplaced graphical views and views without View Templates with clickable links. |
+| **Count Elements** | Model | Count and rank all physical model elements by Category in Active View or Entire Project. |
+| **Select By Category** | Model | Highlight/select all elements belonging to any category in Active View or Entire Project. |
+| **Batch Rename (Views / Sheets)** | Utilities | Bulk rename views and rename/renumber sheets with Prefix, Suffix, or Find & Replace. |
+| **Reload (`ReloadTab`)** | Utilities | 1-click pyRevit session reload button directly from the ribbon. |
+
+### 4.1 Auto Dimension & Complete Detailing
+**Purpose:** Automatically generate complete, non-overlapping architectural and structural dimension chains when selecting lines, grids, levels, reference planes, columns, beams, foundations, walls, doors/windows, and floors/slabs.  
+**Key Features:**
+- **Multi-View Support:** Operates in View `(u, v)` coordinates across Floor Plans, Structural Plans, Ceiling Plans, Sections, Elevations, and Detail/Drafting Views (including rotated and cropped views).
+- **Orthogonal & Aligned Axes:** Auto-detects Horizontal (`↔`), Vertical (`↕`), and Angled/Aligned (`↗`) directions.
+- **4-Tier Global Stack:** Creates Tier 1 (Member Faces, Wall Thicknesses, Clear Spans & Parallel Lines), Tier 2 (Structural Centers & Grid Ties), Tier 3 (Grid/Level Datum Bays), and Tier 4 (Overall Total Span) with automatic suppression of redundant identical chains.
+- **Local / Inline Detailing:** Places wall opening chains alongside walls containing Doors/Windows, dimensions single/collinear Detail or Model Line segments, and optionally adds `W × D` callouts per Column/Footing.
+- **Selection-Based Auto-Check & Check All / Uncheck All:** Automatically detects categories present in the current selection (including hosted openings inside selected walls), displays live element counts per category, and provides `Check All` / `Uncheck All` controls across every UI section.
+- **Scale & API Safety:** Scales offsets in paper-space millimeters (`Offset × View Scale`), selects shortest witness lines, and isolates invalid references with `SubTransaction` fallback pruning.
+
+### 4.2 Filter Creator
+**Purpose:** Batch create Revit Parameter View Filters from scratch without manual rule configuration.  
+**Key Features:**
+- **Model Workset Auto-Detection:** Scans project user worksets and creates `Workset contains ...` filters in one click.
+- **Discipline Preset Bundles:** Pre-configured filters for Worksets, Architecture, Structure, Mechanical (HVAC), Electrical, Plumbing, and Fire Safety.
+- **Custom Rule Builder & View Assignment:** Multi-category rule builder with batch comma-separated value generation and automatic assignment to the active view or chosen View Templates.
+
+### 4.3 Workset Creator
+**Purpose:** Batch create Revit worksets in workshared models with validation and formatting controls.  
+**Key Features:**
+- **Preset Bundles & Batch Import:** Built-in bundles (**ISO 19650 Standard**, **Architecture**, **Structure**, **MEP Building Services**, **Linked Models & References**), multiline paste import, and manual entry.
+- **Pre-Flight Queue Check:** Prefix/suffix formatting, `UPPERCASE` toggle, live queue table detecting existing model worksets and duplicates, and clean output reporting.
+
+### 4.4 Hyperlink & Smart PDF Suite (`Links` Panel + `file-exported.py` Hook)
+**Purpose:** Attach web URLs or local specification files to Revit elements and preserve clickable hyperlinks inside exported PDFs.  
+**Key Features:**
+- **Attach Link & Open Link:** Stores links on Family Instances, Family Types, or Text Notes (via Extensible Storage), with instant launching in the system browser/viewer.
+- **Place Link Note & Link Manager:** Creates clickable annotation notes linked to elements and scans Active View or Entire Project for all linked items.
+- **Export PDF With Links & `file-exported.py` Hook:** Injects clickable `/Subtype /Link` PDF annotations onto exported sheets and automatically hooks Revit's default `File > Export > PDF` command.
+
+### 4.5 Model QA & Inspection (`Inspect` & `Model` Panels)
+**Purpose:** Rapidly inspect parameters, audit view/sheet organization, and quantify or isolate model elements.  
+**Key Features:**
+- **Parameter Inspector:** Extracts and sorts all Instance and Type parameters (name, formatted value, storage type, read-only status) into structured pyRevit tables.
+- **View Audit:** Finds all graphical views not placed on sheets and views lacking View Templates, with clickable `linkify` navigation.
+- **Count Elements & Select By Category:** Aggregates element counts by category across Active View or Entire Project and selects all elements of a chosen category in one click.
+
+### 4.6 Utilities (`Batch Rename` & `Reload`)
+**Purpose:** Speed up view/sheet naming adjustments and extension reloading during active BIM workflows.  
+**Key Features:**
+- **Batch Rename (Views & Sheets):** Applies **Add Prefix**, **Add Suffix**, or **Find and Replace** to naturally sorted views, Sheet Names, or Sheet Numbers with detailed rename logs.
+- **Reload (`ReloadTab`):** Triggers `sessionmgr.reload_pyRevit()` in a single ribbon click.
+
+---
+
+## 5. Installation Steps
 1. Download and extract the repository into your pyRevit extensions folder:  
    `C:\Users\username\AppData\Roaming\pyRevit-Master\extensions`
 2. Open Revit and go to **pyRevit > Reload**.
@@ -167,7 +233,7 @@ The tools are organized under the **LUDARP** tab in the pyRevit ribbon across fo
 
 ---
 
-## 5. Usage Tips
+## 6. Usage Tips
 - **Template Focus:** Always perform bulk updates on **View Templates** to ensure changes propagate throughout the project.
 - **Selective Overrides:** Use *Copy Specific Overrides* to update styles without overwriting existing transparency or halftone settings.
 - **Natural Sorting:** Use *Views Renamer* to organize views logically in numerical sequence rather than default alphabetical order.
@@ -175,7 +241,7 @@ The tools are organized under the **LUDARP** tab in the pyRevit ribbon across fo
 
 ---
 
-## 6. Revision History
+## 7. Revision History
 - **1.0 (2025-08-17):** Initial documentation.
 - **1.1 (2025-09-07):** Added detailed step-by-step procedures and examples.
 - **1.2 (2026-05-10):** Renamed tab to **FilterOverride** and restructured tools into the **Manage** stack.
@@ -183,6 +249,7 @@ The tools are organized under the **LUDARP** tab in the pyRevit ribbon across fo
 - **1.6 (2026-06-21):** Added the **Calc History** tool to log recent calculations and export them to CSV.
 - **2.0 (2026-11-02):** Major Release: Added **Levels & Grids** panel (`Level Creator`, `Grid Rename`) and **Views** panel (`Views Generator`, `Views Renamer` with natural sorting and ISO 19650 naming standards).
 - **2.1 (2026-12-09):** Added **Grid Generator** to the **Levels & Grids** panel with full orthogonal X/Y generation, all 10 Revit Length unit types, quick bay patterns, pick-point/reference-grid support, built-in Field Guide, and complete UI field documentation.
+- **2.1.1 (2026-12-09):** Added comprehensive **Upcoming Tools (In Testing Phase)** catalog documenting `Auto Dimension`, `Filter Creator`, `Workset Creator`, `Links & PDF Hyperlink Suite`, `Inspect`, `Model`, and `Utilities` tools.
 
 ---
 *Developed with ❤️ for BIM Efficiency.*

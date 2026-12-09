@@ -103,6 +103,99 @@ A powerful pyRevit extension designed to streamline the management of **View Fil
 
 ---
 
+## 🚧 Upcoming Tools (In Testing Phase)
+
+The following tools are actively developed and verified inside the **testing phase (`testing.extension / BIMToolkit.tab`)** before graduating into the main **LUDARP** release:
+
+### 📏 Detailing Panel *(Upcoming)*
+
+#### 📐 Auto Dimension & Complete Detailing
+*Automatic multi-tier dimensioning for lines, grids, structure, walls, and openings.*
+- **Supported Elements:** Detail/Model Lines & Arcs, Grids, Levels, Reference Planes, Structural Columns, Structural Framing (Beams), Foundations, Walls, Hosted Doors/Windows, and Floors/Slabs.
+- **View Support:** Works in Floor Plans, Structural Plans, Ceiling Plans, Sections, Elevations, and Detail/Drafting Views (including rotated/cropped views via view-plane `(u, v)` projection).
+- **Complete Multi-Tier Detailing:** Generates non-overlapping outer dimension chains across 4 tiers:
+  - **Tier 1:** Member outer faces, wall thicknesses, clear spans, parallel lines, and circular columns.
+  - **Tier 2:** Structural centerlines tied to nearest Grids/Levels (highlighting eccentricities).
+  - **Tier 3:** Continuous Grid-to-Grid or Level-to-Level datum bays.
+  - **Tier 4:** Overall total span.
+- **Local / Inline Detailing:** Places dedicated opening chains right beside walls containing Doors/Windows, single/collinear line segment lengths, and optional per-element `W × D` callouts for columns/footings.
+- **Smart UI & Safety:** Includes 5 detailing presets, **Selection-Based Category Auto-Check** (automatically checks only categories present in your selection with live element counts), **Check All / Uncheck All** controls across every group, paper-space offset scaling (`Offset mm × View Scale`), shortest witness-line selection, automatic redundant chain suppression, and `SubTransaction` reference-pruning safety.
+
+---
+
+### 📂 FilterOverride Panel *(Upcoming Addition)*
+
+#### 🎯 Filter Creator
+*Batch create Revit Parameter View Filters from scratch without manual rule entry.*
+- **Workset Auto-Detection:** Scans project user worksets and generates `Workset contains ...` filters automatically.
+- **1-Click Discipline Presets:** Built-in bundles for Worksets, Architecture, Structure, Mechanical (HVAC), Electrical, Plumbing, and Fire Safety.
+- **Custom Rule Builder & Auto-Assign:** Multi-category rule builder with comma-separated batch value generation and direct assignment to the active view or selected View Templates.
+
+---
+
+### 🧱 Worksets Panel *(Upcoming)*
+
+#### 📦 Workset Creator
+*Batch create worksets in workshared models with live duplicate checking.*
+- **Input Modes:** Choose from 5 industry preset bundles (**ISO 19650 Standard**, **Architecture**, **Structure**, **MEP Building Services**, **Linked Models & References**), paste multiline text lists, or add entries manually.
+- **Formatting & Queue Validation:** Prefix/suffix formatting, `UPPERCASE` toggle, live queue table flagging `⚠️ Already in Model` / `⚠️ Duplicate in Queue`, and single-transaction batch creation.
+
+---
+
+### 🔗 Links & Hyperlink PDF Panel *(Upcoming)*
+
+#### 📎 Attach Link
+*Attach web URLs (`https://...`) or local files (PDF, DOCX, XLSX, DWG, TXT) to Revit elements.*
+- Supports Family Instances, Family Types, and Revit Text Notes (via Extensible Storage), with an option to append URLs visibly to Text Notes.
+
+#### 🌐 Open Link
+*Launch attached web URLs or local specification files directly from any linked Family or Text Note in your default browser/viewer.*
+
+#### 📝 Place Link Note
+*Place clickable annotation notes linked to selected elements directly on active drawing views or sheets.*
+
+#### 📋 Link Manager
+*Scan the Active View or Entire Project to review all Families and Text Notes with attached links.*
+
+#### 📄 Export PDF With Links (+ Automatic Export Hook)
+*Export Revit Sheets to PDF with clickable `/Subtype /Link` hyperlink rectangles.*
+- Injects clickable PDF hyperlink annotations directly over linked elements and Text Notes, paired with an automatic `file-exported.py` pyRevit hook that enhances Revit's native `File > Export > PDF` workflow.
+
+---
+
+### 🔍 Inspect Panel *(Upcoming)*
+
+#### 🏷️ Parameter Inspector
+*Inspect all Instance and Type parameters of any selected or picked Revit element.*
+- Outputs sorted tables showing Parameter Name, formatted Value, Storage Type, and Read-Only status for both Instance and Type properties.
+
+#### 📊 View Audit
+*Audit project views for sheet placement and View Template compliance.*
+- Lists graphical views not placed on any sheet and views missing a View Template, complete with clickable pyRevit `linkify` view links.
+
+---
+
+### 🧩 Model Panel *(Upcoming)*
+
+#### 🔢 Count Elements
+*Aggregate and count all physical model elements by Category in the Active View or Entire Project, sorted descending.*
+
+#### 🎯 Select By Category
+*Inspect all model categories present in the Active View or Entire Project and select/highlight all elements of a chosen category in one click.*
+
+---
+
+### 🛠️ Utilities Panel *(Upcoming)*
+
+#### ✏️ Batch Rename (Rename Views & Rename Sheets)
+*Bulk rename views and rename/renumber sheets using natural alphanumeric sorting.*
+- Supports **Add Prefix**, **Add Suffix**, and **Find and Replace** across selected views, Sheet Names, or Sheet Numbers with transaction status logging.
+
+#### 🔄 Reload (`ReloadTab`)
+*Trigger a 1-click pyRevit session reload directly from the ribbon (`sessionmgr.reload_pyRevit()`).*
+
+---
+
 ## 🔹 Installation Steps
 
 1. Download and extract the repository into your pyRevit extensions folder:
