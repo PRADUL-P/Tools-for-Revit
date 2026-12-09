@@ -1,8 +1,8 @@
 # 📘 LUDARP PyRevit Toolkit
 
 **Author:** PRADUL P  
-**Date:** 2026-11-02  
-**Version:** 2.0  
+**Date:** 2026-12-09  
+**Version:** 2.1  
 
 ---
 
@@ -24,6 +24,7 @@ The tools are organized under the **LUDARP** tab in the pyRevit ribbon across fo
 | **Calculator** | Calculator | Extract and convert numeric data from levels, dimensions, or points. |
 | **Calc History** | Calculator | View recent calculation history, copy previous results, and export to CSV. |
 | **Level Creator** | Levels & Grids | Batch create building levels with uniform or custom offsets and live elevation preview. |
+| **Grid Generator** | Levels & Grids | Batch create orthogonal X & Y grids with uniform/custom bays across all 10 Revit unit types. |
 | **Grid Rename** | Levels & Grids | Renumber structural/architectural grids based on geometric coordinates (X/Y). |
 | **Views Generator** | Views | Generate floor and ceiling plans for Architecture, Structure, MEP, and Coordination. |
 | **Views Renamer** | Views | Interactive view rename center with natural sorting, pattern rules, and ISO 19650. |
@@ -101,7 +102,33 @@ The tools are organized under the **LUDARP** tab in the pyRevit ribbon across fo
 4. Click **Create Levels** to generate all levels in a single transaction.  
 **Example:** Generate Levels 02 through 15 with 3,500 mm floor-to-floor height above Level 01.
 
-### 3.9 Grid Rename
+### 3.9 Grid Generator
+**Purpose:** Batch create complete orthogonal Vertical (X) and Horizontal (Y) structural grid systems from an origin, picked plan point, or existing grid, supporting all 10 Revit Length unit types (`mm`, `cm`, `dm`, `m`, `m-cm`, `ft`, `ft-in`, `in`, `frac in`, `US Survey ft`).
+
+#### Field & Term Definitions:
+- **Base Origin (`Coordinates / Pick` vs `From Existing Grid`):** Defines where Grid 1 / Grid A begins. Use **Coordinates / Pick** to type `Start X` / `Start Y` or click **📍 Pick Point in View**, or **From Existing Grid** to align directly to an existing project grid.
+- **Input Unit:** Auto-detects the active Revit project unit on open and allows switching between all 10 Revit Length units (converting values automatically). Mixed inputs like `20'-6"` or `6.5m` are also supported.
+- **Revit Grid Type:** Selects the grid bubble family style (e.g., `1/4" Bubble`, `6.5mm Bubble`).
+- **Overhang:** Extra tail length extending *past* the outermost intersecting perpendicular grids so grid bubbles sit cleanly outside the building footprint (e.g., if Y grids span `0'` to `80'` and Overhang is `10'`, X grids draw from `-10'` to `90'`).
+- **Single-Axis Len:** Fallback total grid line length used when generating *only* Vertical grids or *only* Horizontal grids (or when the perpendicular axis has only 1 grid).
+- **Axes to Generate:**
+  - **Vertical Grids (Along X):** Grid lines running North–South (bottom to top), spaced horizontally along X (typically numbered `1, 2, 3...`).
+  - **Horizontal Grids (Along Y):** Grid lines running East–West (left to right), spaced vertically along Y (typically lettered `A, B, C...`).
+- **Include grid at start (0 offset):** Places a grid directly at `Start X` / `Start Y`. Keep checked when creating a new layout; uncheck when extending bays from an existing grid to avoid overlapping it.
+- **Spacing Mode (`Uniform` vs `Custom Bays / Pattern`):** Repeat one equal bay spacing `N` times, or define variable structural bay widths using Quick Patterns (e.g. `3x6000, 4500, 2x5000` or `3x20'-0", 15'-6"`) or manual rows with custom sub-grid names (`1A`).
+- **Array Direction:** Controls whether bays advance `+X / -X` (Left↔Right) or `+Y / -Y` (Bottom↔Top).
+- **Naming Style (`1, 2, 3` / `A, B, C`), Start, Step, Prefix, Suffix, Skip I/O:** Configures numbering/lettering sequences; `Skip I, O` avoids `I` and `O` per structural drafting standards.
+- **Auto-adjust duplicate names:** Automatically renames colliding names like `1` → `1 (2)` instead of skipping them.
+
+#### Procedure (How to Use):
+1. Set **Base Origin** (keep `(0,0)`, click **📍 Pick Point in View**, or select an **Existing Grid**).
+2. Confirm **Input Unit**, **Revit Grid Type**, **Overhang**, and **Single-Axis Len**.
+3. Enable X and/or Y axes and configure **Uniform Spacing** or **Custom Bays / Pattern** + naming options on each tab.
+4. Review the **Computed Grids Preview** table (`Position`, `Bay / Delta`, `Line Span`, `Status`).
+5. Click **Create Grids** to generate all grids across project level vertical extents in a single transaction.  
+**Example:** Create a 5×4 orthogonal grid (`1–5` at `20'-0"` spacing along X, `A–D` at `20'-0"` spacing along Y) with `10'-0"` overhang around the perimeter.
+
+### 3.10 Grid Rename
 **Purpose:** Directionally sort and rename structural and architectural grid lines in one pass.  
 **Procedure:**
 1. Pick the sorting direction: **Left to Right (X-axis)**, **Top to Bottom (Y-axis)**, or **Auto-Detect**.
@@ -110,7 +137,7 @@ The tools are organized under the **LUDARP** tab in the pyRevit ribbon across fo
 4. Click **Rename Grids** to execute a safe 2-pass transaction (preventing Revit duplicate grid name errors).  
 **Example:** Renumber all horizontal grids from top to bottom as Grids A, B, C, D...
 
-### 3.10 Views Generator
+### 3.11 Views Generator
 **Purpose:** Rapidly generate floor and ceiling plans for selected building levels across any combination of disciplines.  
 **Procedure:**
 1. Select target levels and plan types (Floor Plan, Ceiling Plan).
@@ -120,7 +147,7 @@ The tools are organized under the **LUDARP** tab in the pyRevit ribbon across fo
 5. Click **Generate Views** to create all plans instantly.  
 **Example:** Create Electrical and Mechanical ceiling plans for Levels 01 to 05 named per ISO 19650 standards.
 
-### 3.11 Views Renamer
+### 3.12 Views Renamer
 **Purpose:** Interactive control center for filtering, searching, natural-sorting, and batch-renaming project views.  
 **Procedure:**
 1. Filter views by discipline (Arch, Struct, MEP) or view type.
@@ -155,6 +182,7 @@ The tools are organized under the **LUDARP** tab in the pyRevit ribbon across fo
 - **1.5 (2026-05-10):** Major Update: Renamed Tab to **LUDARP**, added the **Calculator** tool, and added detailed internal code documentation.
 - **1.6 (2026-06-21):** Added the **Calc History** tool to log recent calculations and export them to CSV.
 - **2.0 (2026-11-02):** Major Release: Added **Levels & Grids** panel (`Level Creator`, `Grid Rename`) and **Views** panel (`Views Generator`, `Views Renamer` with natural sorting and ISO 19650 naming standards).
+- **2.1 (2026-12-09):** Added **Grid Generator** to the **Levels & Grids** panel with full orthogonal X/Y generation, all 10 Revit Length unit types, quick bay patterns, pick-point/reference-grid support, built-in Field Guide, and complete UI field documentation.
 
 ---
 *Developed with ❤️ for BIM Efficiency.*

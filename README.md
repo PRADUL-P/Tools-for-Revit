@@ -9,7 +9,7 @@ A powerful pyRevit extension designed to streamline the management of **View Fil
 - **🏷️ Clean Naming**: Automatically converts technical `ThreeD` labels to clean `3D` tags in the UI.
 - **🔢 Natural Alphanumeric Sorting**: Intelligent view sorting handles numerical sequences properly (Level 1, Level 2 ... Level 9, Level 10) instead of alphabetical sorting.
 - **🌐 ISO 19650 Compliance**: Standardized naming presets for automated project-, discipline-, level-, and type-coded views.
-- **📏 Automated Level & Grid Generation**: Create multiple building levels with uniform or custom elevation offsets, and rename grids based on physical geometry (X/Y coordinates).
+- **📏 Automated Level & Grid Generation**: Create building levels with uniform or custom offsets, generate full 2D structural grid systems across all 10 Revit Length unit types, and rename grids based on physical geometry (X/Y coordinates).
 - **⚡ Bulk Operations**: Update multiple filters, views, levels, and grids simultaneously, saving hours of manual work.
 - **📊 Calculation Logging**: Automatically logs all calculations to a temporary file for fast review, clipboard copies, and CSV exporting.
 
@@ -71,11 +71,19 @@ A powerful pyRevit extension designed to streamline the management of **View Fil
 
 ---
 
-### 📏 Levels & Grids Panel (New in v2.0)
+### 📏 Levels & Grids Panel
 
 #### 📐 Level Creator
 *Batch create multiple levels from a reference base level.*
 - **Features:** Uniform spacing or custom elevation offsets per level, interactive elevation preview in millimeters, auto-naming with customizable prefix/suffix, and elevation sorting.
+
+#### 🧱 Grid Generator (New in v2.1)
+*Batch create orthogonal Vertical (X) and Horizontal (Y) structural grid layouts.*
+- **Base Origin:** Start from `(0,0)` / manual `Start X, Start Y`, click **📍 Pick Point in View**, or align directly to an **Existing Grid**.
+- **All 10 Revit Length Units:** Auto-detects active project units (`mm`, `cm`, `dm`, `m`, `m-cm`, `ft`, `ft-in`, `in`, `frac in`, `US Survey ft`) with live value conversion and mixed input parsing (`20'-6"`, `6.5m`).
+- **Spacing & Quick Patterns:** Create equal bays (`Uniform Spacing`) or variable bays using shorthand strings like `3x6000, 4500, 2x5000` (`Custom Bays / Pattern`).
+- **Overhang & Single-Axis Len:** Configurable bubble tail overhang past intersecting outer grids, plus fallback length when creating a single axis.
+- **Built-In Guide:** Includes hover tooltips on every control and an interactive **❓ Field Guide & How to Use** window.
 
 #### 🔤 Grid Rename
 *Renumber and rename structural/architectural grids automatically.*
@@ -111,9 +119,9 @@ Detailed documentation and video guides are available here: [Google Docs](https:
 
 ## 👤 Author Information
 - **Author:** PRADUL P
-- **Version:** 2.0
+- **Version:** 2.1
 - **Platform:** pyRevit / Revit API
-- **Last Updated:** 2026-11-02
+- **Last Updated:** 2026-12-09
 
 ---
 *Developed with ❤️ for BIM Efficiency.*
