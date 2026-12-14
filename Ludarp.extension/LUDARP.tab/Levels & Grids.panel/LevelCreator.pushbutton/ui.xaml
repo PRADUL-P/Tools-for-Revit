@@ -1,7 +1,8 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="📏 BIMToolkit — Level Creator"
-        Height="620" Width="560"
+        Title="📏 LUDARP — Level Creator"
+        Height="800" Width="850"
+        MinHeight="690" MinWidth="760"
         WindowStartupLocation="CenterScreen"
         Background="#F5F6F8"
         FontFamily="Segoe UI"
@@ -9,14 +10,14 @@
         ShowInTaskbar="True">
 
     <Window.Resources>
-        <!-- Modern Button Style -->
         <Style x:Key="ModernButton" TargetType="Button">
             <Setter Property="Background" Value="#E1E4E8"/>
             <Setter Property="Foreground" Value="#24292E"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="Padding" Value="14,0,14,0"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Padding" Value="12,0,12,0"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Style.Resources>
                 <Style TargetType="Border">
@@ -25,28 +26,58 @@
             </Style.Resources>
         </Style>
 
-        <!-- Primary Button Style -->
         <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ModernButton}">
             <Setter Property="Background" Value="#007ACC"/>
             <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="16,0,16,0"/>
         </Style>
 
-        <!-- Danger Button Style -->
+        <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource ModernButton}">
+            <Setter Property="Background" Value="#2EA44F"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+
         <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ModernButton}">
             <Setter Property="Background" Value="#D9381E"/>
             <Setter Property="Foreground" Value="White"/>
         </Style>
 
-        <!-- Standard Label Style -->
         <Style x:Key="FieldLabel" TargetType="TextBlock">
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="#333333"/>
-            <Setter Property="Margin" Value="0,4,0,2"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Margin" Value="0,2,0,2"/>
+        </Style>
+
+        <Style x:Key="MiniButton" TargetType="Button" BasedOn="{StaticResource ModernButton}">
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Padding" Value="8,0,8,0"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="Background" Value="#E5E7EB"/>
+            <Setter Property="Foreground" Value="#1F2937"/>
+        </Style>
+
+        <Style x:Key="CellEditBox" TargetType="TextBox">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="3,2,3,2"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#EFF6FF"/>
+                    <Setter Property="BorderBrush" Value="#BFDBFE"/>
+                </Trigger>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="Background" Value="White"/>
+                    <Setter Property="BorderBrush" Value="#007ACC"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
     </Window.Resources>
 
-    <Grid Margin="18">
+    <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -56,125 +87,303 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,12">
-            <TextBlock Text="📏 Batch Level Creator" FontSize="18" FontWeight="Bold" Foreground="#1A1A1A"/>
-            <TextBlock Text="Create multiple levels from a reference level with uniform or custom offsets." FontSize="12" Foreground="#666666" Margin="0,2,0,0"/>
-        </StackPanel>
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="📏 Batch Level Creator" FontSize="18" FontWeight="Bold" Foreground="#1A1A1A"/>
+                <TextBlock Text="Create multiple levels from a reference level or manual elevation across all 10 Revit Length units with flexible naming." FontSize="12" Foreground="#666666" Margin="0,2,0,0"/>
+            </StackPanel>
+            <Button Name="HelpBtn" Content="❓ Field Guide &amp; How to Use" Style="{StaticResource ModernButton}" Height="28" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip="Open complete guide for Units, Patterns, Naming Options, and Usage"/>
+        </Grid>
 
-        <!-- Reference Level Selection -->
+        <!-- Card 1: Base Datum & Global Settings -->
         <Border Grid.Row="1" Background="White" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
             <StackPanel>
-                <TextBlock Text="Reference Base Level:" Style="{StaticResource FieldLabel}"/>
-                <ComboBox Name="RefLevelCombo" Height="28" Margin="0,2,0,0" VerticalContentAlignment="Center"/>
+                <!-- Base Datum Radio Bar -->
+                <Grid Margin="0,0,0,6">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Base Datum:" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <RadioButton Name="FromLevelRadio" Content="From Existing Level" IsChecked="True" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" ToolTip="Measure offsets relative to an existing Revit Level"/>
+                        <RadioButton Name="ManualElevRadio" Content="Manual Elevation" FontWeight="SemiBold" VerticalAlignment="Center" ToolTip="Enter an explicit starting elevation in the active unit (e.g. 0, 100.00m, or 10'-0&quot;)"/>
+                    </StackPanel>
+                    <TextBlock Text="Datum for level offsets" FontSize="11" Foreground="#777777" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- Base Input Switcher -->
+                <Grid Margin="0,0,0,8">
+                    <Grid Name="RefLevelPanel" Visibility="Visible">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Reference Level:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <ComboBox Name="RefLevelCombo" Grid.Column="1" Height="26" VerticalContentAlignment="Center"/>
+                    </Grid>
+
+                    <StackPanel Name="ManualElevPanel" Orientation="Horizontal" Visibility="Collapsed">
+                        <TextBlock Name="BaseElevLabel" Text="Base Elevation (mm):" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBox Name="BaseElevInput" Text="0" Width="130" Height="26" VerticalContentAlignment="Center" Padding="4,0,4,0" ToolTip="Starting datum elevation (supports mixed units like 100m or 10'-0&quot;)"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Global Unit & Level Type -->
+                <Border BorderBrush="#E5E7EB" BorderThickness="0,1,0,0" Padding="0,8,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Input Unit (Auto-Detected):" Style="{StaticResource FieldLabel}" ToolTip="Supports all 10 Revit Length units. Switching units converts current values automatically."/>
+                            <ComboBox Name="UnitCombo" Height="26" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Revit Level Type:" Style="{StaticResource FieldLabel}" ToolTip="Level head family type applied to all created levels."/>
+                            <ComboBox Name="LevelTypeCombo" Height="26" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </StackPanel>
         </Border>
 
-        <!-- Mode Toggle & Parameters -->
+        <!-- Card 2: Spacing Mode & Naming Options -->
         <Border Grid.Row="2" Background="White" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
             <StackPanel>
-                <TextBlock Text="Creation Mode:" Style="{StaticResource FieldLabel}"/>
-                <StackPanel Orientation="Horizontal" Margin="0,4,0,10">
-                    <RadioButton Name="UniformRadio" Content="Uniform Spacing" IsChecked="True" FontWeight="SemiBold" Margin="0,0,20,0"/>
-                    <RadioButton Name="CustomRadio" Content="Custom per Level" FontWeight="SemiBold"/>
-                </StackPanel>
+                <!-- Mode & Include Start Bar -->
+                <Grid Margin="0,0,0,8">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Spacing Mode:" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <RadioButton Name="UniformRadio" Content="Uniform Spacing" IsChecked="True" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,18,0"/>
+                        <RadioButton Name="CustomRadio" Content="Custom Heights / Pattern" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <CheckBox Name="IncludeBaseCB" Content="Include level at base (0 offset)" IsChecked="False" FontWeight="SemiBold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Also create a level right at the Base Datum (leave unchecked when building above an existing level)"/>
+                </Grid>
 
-                <!-- Uniform Mode Controls -->
-                <StackPanel Name="UniformPanel" Visibility="Visible">
+                <!-- Uniform Mode Panel -->
+                <Grid Name="UniformPanel" Visibility="Visible" Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="1.2*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Name="OffsetLabel" Text="Floor-to-Floor (mm):" Style="{StaticResource FieldLabel}"/>
+                        <TextBox Name="OffsetInput" Text="3500" Height="26" VerticalContentAlignment="Center" Padding="4,0,4,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="4,0,8,0">
+                        <TextBlock Text="Number of Levels:" Style="{StaticResource FieldLabel}"/>
+                        <TextBox Name="CountInput" Text="5" Height="26" VerticalContentAlignment="Center" Padding="4,0,4,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Margin="4,0,0,0">
+                        <TextBlock Text="Direction:" Style="{StaticResource FieldLabel}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                            <RadioButton Name="AboveRadio" Content="Above (+)" IsChecked="True" FontSize="11" Margin="0,0,14,0"/>
+                            <RadioButton Name="BelowRadio" Content="Below (-)" FontSize="11"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Custom Mode Panel -->
+                <StackPanel Name="CustomPanel" Visibility="Collapsed" Margin="0,0,0,8">
+                    <Grid Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Offset Interpretation:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <RadioButton Name="StepModeRadio" Content="Floor-to-Floor (Step from previous)" IsChecked="True" FontSize="11" VerticalAlignment="Center" Margin="0,0,14,0" ToolTip="Each entry adds on top of the previous level"/>
+                            <RadioButton Name="CumulativeModeRadio" Content="Absolute Offset from Base Datum" FontSize="11" VerticalAlignment="Center" ToolTip="Each entry is measured directly from the Base Datum"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Quick Pattern Row -->
                     <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock Text="Offset per Level (mm):" Style="{StaticResource FieldLabel}"/>
-                            <TextBox Name="OffsetInput" Text="3000" Height="28" VerticalContentAlignment="Center" Padding="4,0,4,0"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                            <TextBlock Text="Number of Levels:" Style="{StaticResource FieldLabel}"/>
-                            <TextBox Name="CountInput" Text="3" Height="28" VerticalContentAlignment="Center" Padding="4,0,4,0"/>
-                        </StackPanel>
-                    </Grid>
-
-                    <Grid Margin="0,4,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock Text="Name Prefix:" Style="{StaticResource FieldLabel}"/>
-                            <TextBox Name="PrefixInput" Text="Level " Height="28" VerticalContentAlignment="Center" Padding="4,0,4,0"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                            <TextBlock Text="Direction:" Style="{StaticResource FieldLabel}"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <RadioButton Name="AboveRadio" Content="Above (+)" IsChecked="True" Margin="0,0,12,0"/>
-                                <RadioButton Name="BelowRadio" Content="Below (-)"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
-
-                <!-- Custom Mode Controls -->
-                <StackPanel Name="CustomPanel" Visibility="Collapsed">
-                    <TextBlock Text="Enter Level Name and Offset from Reference Level (mm):" Style="{StaticResource FieldLabel}"/>
-                    <Grid Margin="0,4,0,6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.5*"/>
+                            <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox Name="CustomNameInput" Height="28" VerticalContentAlignment="Center" Padding="4,0,4,0" ToolTip="Level Name" Margin="0,0,6,0"/>
-                        <TextBox Grid.Column="1" Name="CustomOffsetInput" Text="3000" Height="28" VerticalContentAlignment="Center" Padding="4,0,4,0" ToolTip="Offset in mm (+/-)" Margin="0,0,6,0"/>
-                        <Button Grid.Column="2" Name="AddCustomRowBtn" Content="➕ Add" Style="{StaticResource ModernButton}" Height="28"/>
+                        <TextBlock Text="Quick Pattern:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Multiplier syntax: e.g. 3x3500, 4000, 2x3200 (or 3x11'-6&quot;, 12'-0&quot;)"/>
+                        <TextBox Name="PatternInput" Grid.Column="1" Text="3x3500, 4000, 2x3200" Height="25" VerticalContentAlignment="Center" Padding="4,0,4,0" FontFamily="Consolas" FontSize="11" Margin="0,0,6,0"/>
+                        <Button Name="LoadPatternBtn" Grid.Column="2" Content="⚡ Apply Heights" Style="{StaticResource AccentButton}" Height="25" FontSize="11"/>
                     </Grid>
 
-                    <Border BorderBrush="#E5E7EB" BorderThickness="1" Height="100" CornerRadius="4">
+                    <!-- Manual Add Row -->
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Name="CustomNameInput" Grid.Column="0" Height="25" VerticalContentAlignment="Center" Padding="4,0,4,0" ToolTip="Optional custom level name override (leave blank for Auto naming)" Margin="0,0,6,0"/>
+                        <TextBox Name="CustomOffsetInput" Grid.Column="1" Text="3500" Height="25" VerticalContentAlignment="Center" Padding="4,0,4,0" ToolTip="Height / Offset in selected unit" Margin="0,0,6,0"/>
+                        <Button Name="AddCustomRowBtn" Grid.Column="2" Content="➕ Add" Style="{StaticResource ModernButton}" Height="25" FontSize="11" Margin="0,0,4,0"/>
+                        <Button Name="RemoveCustomRowBtn" Grid.Column="3" Content="🗑️" Style="{StaticResource DangerButton}" Height="25" Padding="8,0,8,0" Margin="0,0,4,0" ToolTip="Remove selected row"/>
+                        <Button Name="ClearCustomRowsBtn" Grid.Column="4" Content="🧹" Style="{StaticResource ModernButton}" Height="25" Padding="8,0,8,0" ToolTip="Clear all custom rows"/>
+                    </Grid>
+
+                    <Border BorderBrush="#E5E7EB" BorderThickness="1" Height="74" CornerRadius="4">
                         <ListView Name="CustomLevelsList" BorderThickness="0" Background="Transparent">
                             <ListView.View>
                                 <GridView>
-                                    <GridViewColumn Header="Name" Width="180" DisplayMemberBinding="{Binding Name}"/>
-                                    <GridViewColumn Header="Offset (mm)" Width="120" DisplayMemberBinding="{Binding OffsetMm}"/>
+                                    <GridViewColumn Header="#" Width="45" DisplayMemberBinding="{Binding Index}"/>
+                                    <GridViewColumn Header="Name Override (Blank = Auto)" Width="250" DisplayMemberBinding="{Binding CustomName}"/>
+                                    <GridViewColumn Header="Height / Offset" Width="160" DisplayMemberBinding="{Binding OffsetDisplay}"/>
                                 </GridView>
                             </ListView.View>
                         </ListView>
                     </Border>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
-                        <Button Name="RemoveCustomRowBtn" Content="🗑️ Remove Selected" Style="{StaticResource DangerButton}" Height="26" FontSize="11" Margin="0,0,6,0"/>
-                        <Button Name="ClearCustomRowsBtn" Content="🧹 Clear All" Style="{StaticResource ModernButton}" Height="26" FontSize="11"/>
-                    </StackPanel>
                 </StackPanel>
+
+                <!-- Naming Rules Section (Matching GridGenerator) -->
+                <Border Background="#F9FAFB" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="4" Padding="8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="55"/>
+                            <ColumnDefinition Width="52"/>
+                            <ColumnDefinition Width="55"/>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="90"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <TextBlock Text="Naming Style:" Style="{StaticResource FieldLabel}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <RadioButton Name="NumRadio" Content="1, 2, 3" IsChecked="True" FontSize="11" Margin="0,0,10,0"/>
+                                <RadioButton Name="AlphaRadio" Content="A, B, C" FontSize="11"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Margin="0,0,6,0">
+                            <TextBlock Text="Start:" Style="{StaticResource FieldLabel}" ToolTip="Starting level number (e.g. 1, 0, -1) or letter (e.g. A)."/>
+                            <TextBox Name="StartValInput" Text="1" Height="24" VerticalContentAlignment="Center" Padding="4,0,4,0"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Margin="0,0,6,0">
+                            <TextBlock Text="Step:" Style="{StaticResource FieldLabel}" ToolTip="Increment per level (1 = sequential, -1 = descending basements)."/>
+                            <TextBox Name="StepInput" Text="1" Height="24" VerticalContentAlignment="Center" Padding="4,0,4,0"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="3" Margin="0,0,6,0">
+                            <TextBlock Text="Pad:" Style="{StaticResource FieldLabel}" ToolTip="Minimum zero-padded digits for numeric style (e.g. 2 gives 01, 02, 03)."/>
+                            <TextBox Name="PadInput" Text="2" Height="24" VerticalContentAlignment="Center" Padding="4,0,4,0"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="4" Margin="0,0,6,0">
+                            <TextBlock Text="Prefix:" Style="{StaticResource FieldLabel}" ToolTip="Text before sequence (e.g. 'Level ', 'L', 'B')."/>
+                            <TextBox Name="PrefixInput" Text="Level " Height="24" VerticalContentAlignment="Center" Padding="4,0,4,0"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="5" Margin="0,0,10,0">
+                            <TextBlock Text="Suffix:" Style="{StaticResource FieldLabel}" ToolTip="Text after sequence (e.g. ' - FFL', ' (SSL)')."/>
+                            <TextBox Name="SuffixInput" Text="" Height="24" VerticalContentAlignment="Center" Padding="4,0,4,0"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="6" VerticalAlignment="Bottom" Margin="0,0,0,1">
+                            <CheckBox Name="SkipIOCB" Content="Skip I, O" FontSize="10.5" Margin="0,0,0,2" ToolTip="Skip letters I and O in alphabetic naming"/>
+                            <CheckBox Name="IncludeElevCB" Content="+ Elev tag" FontSize="10.5" ToolTip="Append formatted elevation to level name (e.g. 'Level 02 (+3,500 mm)')"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </StackPanel>
         </Border>
 
-        <!-- Preview Section -->
+        <!-- Card 3: Preview Table & Dimension Options -->
         <Border Grid.Row="3" Background="White" BorderBrush="#D1D5DB" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
                 <Grid Grid.Row="0" Margin="0,0,0,6">
-                    <TextBlock Text="Computed Levels Preview:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-                    <Button Name="PreviewBtn" Content="🔄 Refresh Preview" Style="{StaticResource ModernButton}" Height="26" FontSize="11" HorizontalAlignment="Right"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Name="PreviewHeaderLabel" Text="Computed Levels Preview:" FontWeight="Bold" FontSize="12" Foreground="#1A1A1A" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="✎ Click Name, Absolute Elev, or Floor-to-Floor to edit directly" FontSize="10.5" Foreground="#007ACC" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Name="PreviewCheckAllBtn" Content="Check All" Style="{StaticResource MiniButton}" Margin="0,0,4,0" ToolTip="Include all ready levels"/>
+                        <Button Name="PreviewUncheckAllBtn" Content="Uncheck All" Style="{StaticResource MiniButton}" Margin="0,0,4,0" ToolTip="Uncheck all levels"/>
+                        <Button Name="ResetEditsBtn" Content="↺ Reset Edits" Style="{StaticResource MiniButton}" Background="#FEF3C7" Foreground="#92400E" Margin="0,0,10,0" ToolTip="Clear all manual inline edits and restore auto-generated values"/>
+                        <CheckBox Name="AutoUniqueCB" Content="Auto-adjust duplicate names" IsChecked="True" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="When checked, existing names like 'Level 02' become 'Level 02 (2)' automatically instead of being skipped."/>
+                        <Button Name="PreviewBtn" Content="🔄 Refresh" Style="{StaticResource ModernButton}" Height="24" FontSize="11" Padding="10,0,10,0"/>
+                    </StackPanel>
                 </Grid>
 
                 <ListView Grid.Row="1" Name="PreviewList" BorderThickness="1" BorderBrush="#E5E7EB">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="0,1,0,1"/>
+                        </Style>
+                    </ListView.ItemContainerStyle>
                     <ListView.View>
                         <GridView>
-                            <GridViewColumn Header="#" Width="40" DisplayMemberBinding="{Binding Index}"/>
-                            <GridViewColumn Header="Level Name" Width="200" DisplayMemberBinding="{Binding Name}"/>
-                            <GridViewColumn Header="Absolute Elev (mm)" Width="130" DisplayMemberBinding="{Binding ElevMm}"/>
-                            <GridViewColumn Header="Relative to Ref (mm)" Width="130" DisplayMemberBinding="{Binding RelOffsetMm}"/>
+                            <GridViewColumn Header="Use" Width="38">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding Path=IsSelected, Mode=TwoWay}" HorizontalAlignment="Center"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="#" Width="32" DisplayMemberBinding="{Binding Index}"/>
+                            <GridViewColumn Header="Level Name ✎" Width="215">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Tag="Name" Style="{StaticResource CellEditBox}" ToolTip="Click to edit this level's name"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="Absolute Elev ✎" Width="125">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=ElevDisplay, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Tag="Elev" Style="{StaticResource CellEditBox}" ToolTip="Click to edit elevation (supports mixed units like 14'-0&quot; or 4.2m)"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="Rel to Base" Width="110" DisplayMemberBinding="{Binding RelOffsetDisplay}"/>
+                            <GridViewColumn Header="Floor-to-Floor ✎" Width="115">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBox Text="{Binding Path=StepDisplay, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Tag="Step" Style="{StaticResource CellEditBox}" ToolTip="Click to edit height step from the previous level"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="Status" Width="115" DisplayMemberBinding="{Binding Status}"/>
                         </GridView>
                     </ListView.View>
                 </ListView>
+
+                <!-- Dimension Between Levels Strip -->
+                <Border Grid.Row="2" Background="#F0F9FF" BorderBrush="#BAE6FD" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,8,0,0">
+                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <CheckBox Name="AddDimsCB" Content="📏 Add Dimensions Between Levels" IsChecked="False" FontWeight="Bold" FontSize="11" Foreground="#0C4A6E" VerticalAlignment="Center" Margin="0,2,14,2" ToolTip="Automatically place continuous floor-to-floor dimensions between levels in an Elevation or Section view"/>
+                        <TextBlock Text="View:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,2,5,2"/>
+                        <ComboBox Name="TargetDimViewCombo" Width="175" Height="23" FontSize="11" VerticalContentAlignment="Center" Margin="0,2,10,2" ToolTip="Elevation or Section view where level dimensions will be placed"/>
+                        <TextBlock Text="Side:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,2,5,2"/>
+                        <ComboBox Name="DimSideCombo" Width="90" Height="23" FontSize="11" VerticalContentAlignment="Center" Margin="0,2,10,2">
+                            <ComboBoxItem Content="Right" IsSelected="True"/>
+                            <ComboBoxItem Content="Left"/>
+                            <ComboBoxItem Content="Both Sides"/>
+                        </ComboBox>
+                        <CheckBox Name="OverallDimCB" Content="+ Overall" IsChecked="True" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,2,12,2" ToolTip="Also add an overall bottom-to-top level dimension"/>
+                        <TextBlock Text="Style:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,2,5,2"/>
+                        <ComboBox Name="DimTypeCombo" Width="140" Height="23" FontSize="11" VerticalContentAlignment="Center" Margin="0,2,0,2"/>
+                    </WrapPanel>
+                </Border>
             </Grid>
         </Border>
 
         <!-- Footer Actions -->
         <Grid Grid.Row="4">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Name="CreateBtn" Content="🚀 Create Levels" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Width="130"/>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Name="SummaryLabel" Grid.Column="0" Text="Ready: 0 levels" FontWeight="SemiBold" Foreground="#555555" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Name="CreateBtn" Content="🚀 Create Levels" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Width="140"/>
                 <Button Name="CancelBtn" Content="Cancel" Style="{StaticResource ModernButton}" Width="80"/>
             </StackPanel>
         </Grid>

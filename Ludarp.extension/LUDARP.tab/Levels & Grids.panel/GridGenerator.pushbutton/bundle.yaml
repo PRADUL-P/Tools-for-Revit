@@ -2,9 +2,9 @@ title: Grid Generator
 tooltip: >
   Batch create orthogonal X and Y grids from an origin, picked point, or existing grid.
   Supports all 10 Revit Length units (mm, cm, dm, m, m-cm, ft, ft-in, in, frac-in, US Survey ft),
-  uniform spacing, custom bay lists, quick patterns (e.g. "3x6000, 4500" or "3x20'-0\", 15'-6\""),
-  numeric/alphabetic naming, and live preview.
+  uniform spacing, custom bay lists, quick patterns, inline preview editing,
+  and automatic bay/overall dimensioning between grids.
 
 author: PRADUL P
-version: 1.1
-tags: [grids, create, batch, layout, structure, units, bimtoolkit]
+version: 1.2
+tags: [grids, create, batch, layout, structure, units, dimensions, edit, ludarp]

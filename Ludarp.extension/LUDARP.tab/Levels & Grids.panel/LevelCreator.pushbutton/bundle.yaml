@@ -1,9 +1,10 @@
 title: Level Creator
 tooltip: >
-  Batch create multiple levels from a reference level.
-  Supports uniform spacing (above or below) or custom offsets per level
-  with an interactive preview.
+  Batch create multiple levels from a reference level or manual elevation.
+  Supports all 10 Revit Length units (mm, cm, dm, m, m-cm, ft, ft-in, in, frac-in, US Survey ft),
+  uniform spacing, custom height lists, quick patterns (e.g. "3x3500, 4000"),
+  numeric/alphabetic/padded naming with elevation tags, and live preview.
 
 author: PRADUL P
-version: 1.0
-tags: [levels, create, batch, elevations, bimtoolkit]
+version: 2.0
+tags: [levels, create, batch, elevations, units, naming, ludarp]

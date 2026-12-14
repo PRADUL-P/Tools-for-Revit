@@ -1,0 +1,22 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+.pytest_cache/
+
+# pyRevit / Revit backups
+*.bak
+*.log
+*.000*.rvt
+*.000*.rfa
+
+# Editors & OS files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Temporary build archives
+*.zip

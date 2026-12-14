@@ -15,7 +15,9 @@ clr.AddReference("WindowsBase")
 
 import os
 import re
-from System.Windows import Visibility
+from System.Windows import Visibility, UIElement, RoutedEventHandler
+from System.Windows.Controls import CheckBox, TextBox
+from System.Windows.Input import Key, KeyEventHandler, Keyboard
 from System.Windows.Markup import XamlReader
 from Autodesk.Revit.Exceptions import OperationCanceledException
 from pyrevit import revit, DB, forms, script
@@ -506,6 +508,182 @@ def safe_pick_point(prompt_msg):
         return None
 
 
+def get_linear_dimension_types(revit_doc):
+    types = []
+    default_id = None
+    try:
+        default_id = revit_doc.GetDefaultElementTypeId(DB.ElementTypeGroup.LinearDimensionType)
+    except Exception:
+        pass
+    coll = DB.FilteredElementCollector(revit_doc).OfClass(DB.DimensionType).ToElements()
+    for dt in coll:
+        try:
+            if dt.StyleType == DB.DimensionStyleType.Linear and get_elem_name(dt):
+                types.append(dt)
+        except Exception:
+            pass
+    types.sort(key=lambda t: get_elem_name(t).lower())
+    def_idx = 0
+    if default_id is not None:
+        for idx, dt in enumerate(types):
+            if dt.Id == default_id:
+                def_idx = idx
+                break
+    return types, def_idx
+
+
+PLAN_DIM_VIEW_TYPES = set([
+    DB.ViewType.FloorPlan,
+    DB.ViewType.EngineeringPlan,
+    DB.ViewType.CeilingPlan,
+    DB.ViewType.AreaPlan,
+])
+
+
+def collect_grid_dim_views(revit_doc):
+    """Return list of (display_label, view) for 2D plan views supporting grid dimensions."""
+    all_views = DB.FilteredElementCollector(revit_doc).OfClass(DB.View).ToElements()
+    plans = [v for v in all_views if not v.IsTemplate and v.ViewType in PLAN_DIM_VIEW_TYPES]
+    plans.sort(key=lambda v: (str(v.ViewType), get_elem_name(v).lower()))
+
+    options = []
+    active = revit_doc.ActiveView
+    if active and not active.IsTemplate and active.ViewType in PLAN_DIM_VIEW_TYPES:
+        options.append(("Active: {0}".format(get_elem_name(active)), active))
+    for v in plans:
+        if active and v.Id == active.Id:
+            continue
+        options.append(("{0}: {1}".format(v.ViewType, get_elem_name(v)), v))
+    return options
+
+
+def _create_dim_subtx(revit_doc, view, dim_line, refs, dim_type):
+    ref_arr = DB.ReferenceArray()
+    for r in refs:
+        ref_arr.Append(r)
+    st = DB.SubTransaction(revit_doc)
+    st.Start()
+    try:
+        if dim_type is not None:
+            dim = revit_doc.Create.NewDimension(view, dim_line, ref_arr, dim_type)
+        else:
+            dim = revit_doc.Create.NewDimension(view, dim_line, ref_arr)
+        if dim is None:
+            st.RollBack()
+            return None
+        st.Commit()
+        return dim
+    except Exception:
+        try:
+            st.RollBack()
+        except Exception:
+            pass
+        return None
+
+
+def create_grid_dimensions(
+    revit_doc, target_view,
+    x_grid_pairs, y_grid_pairs,
+    v_span_start, v_span_end, h_span_start, h_span_end, overhang_ft,
+    x_side_mode, y_side_mode, include_overall, dim_type
+):
+    """Create bay and optional overall dimensions between generated (and reference) grids."""
+    if target_view is None:
+        return 0
+    z_plane = target_view.Origin.Z
+    scale = max(1, int(getattr(target_view, "Scale", 100)))
+    step_ft = (9.0 * scale) / 304.8
+    no_oh_offset = (10.0 * scale) / 304.8
+    created_cnt = 0
+
+    def dedup_sorted(pairs):
+        if not pairs:
+            return []
+        sp = sorted(pairs, key=lambda p: p[0])
+        out = [sp[0]]
+        for p in sp[1:]:
+            if abs(p[0] - out[-1][0]) >= 0.004:
+                out.append(p)
+        return out
+
+    x_sorted = dedup_sorted(x_grid_pairs)
+    y_sorted = dedup_sorted(y_grid_pairs)
+
+    # 1. Horizontal dimensions across Vertical (X) grids
+    if len(x_sorted) >= 2:
+        refs = [DB.Reference(g) for _, g in x_sorted]
+        x_lo, x_hi = x_sorted[0][0], x_sorted[-1][0]
+        y_inner_lo = v_span_start + overhang_ft
+        y_inner_hi = v_span_end - overhang_ft
+        if y_inner_hi < y_inner_lo:
+            y_inner_lo, y_inner_hi = v_span_start, v_span_end
+
+        sides = ["Top"] if x_side_mode == "Top" else (["Bottom"] if x_side_mode == "Bottom" else ["Top", "Bottom"])
+        for sname in sides:
+            if sname == "Top":
+                tail = max(0.0, v_span_end - y_inner_hi)
+                if tail >= 2.0:
+                    y_in = y_inner_hi + tail * 0.35
+                    y_out = y_inner_hi + min(tail * 0.72, tail * 0.35 + step_ft)
+                else:
+                    y_in = v_span_end + no_oh_offset
+                    y_out = y_in + step_ft
+            else:
+                tail = max(0.0, y_inner_lo - v_span_start)
+                if tail >= 2.0:
+                    y_in = y_inner_lo - tail * 0.35
+                    y_out = y_inner_lo - min(tail * 0.72, tail * 0.35 + step_ft)
+                else:
+                    y_in = v_span_start - no_oh_offset
+                    y_out = y_in - step_ft
+
+            line_in = DB.Line.CreateBound(DB.XYZ(x_lo - 1.0, y_in, z_plane), DB.XYZ(x_hi + 1.0, y_in, z_plane))
+            if _create_dim_subtx(revit_doc, target_view, line_in, refs, dim_type) is not None:
+                created_cnt += 1
+            if include_overall and len(refs) > 2:
+                line_out = DB.Line.CreateBound(DB.XYZ(x_lo - 1.0, y_out, z_plane), DB.XYZ(x_hi + 1.0, y_out, z_plane))
+                if _create_dim_subtx(revit_doc, target_view, line_out, [refs[0], refs[-1]], dim_type) is not None:
+                    created_cnt += 1
+
+    # 2. Vertical dimensions across Horizontal (Y) grids
+    if len(y_sorted) >= 2:
+        refs = [DB.Reference(g) for _, g in y_sorted]
+        y_lo, y_hi = y_sorted[0][0], y_sorted[-1][0]
+        x_inner_lo = h_span_start + overhang_ft
+        x_inner_hi = h_span_end - overhang_ft
+        if x_inner_hi < x_inner_lo:
+            x_inner_lo, x_inner_hi = h_span_start, h_span_end
+
+        sides = ["Left"] if y_side_mode == "Left" else (["Right"] if y_side_mode == "Right" else ["Left", "Right"])
+        for sname in sides:
+            if sname == "Left":
+                tail = max(0.0, x_inner_lo - h_span_start)
+                if tail >= 2.0:
+                    x_in = x_inner_lo - tail * 0.35
+                    x_out = x_inner_lo - min(tail * 0.72, tail * 0.35 + step_ft)
+                else:
+                    x_in = h_span_start - no_oh_offset
+                    x_out = x_in - step_ft
+            else:
+                tail = max(0.0, h_span_end - x_inner_hi)
+                if tail >= 2.0:
+                    x_in = x_inner_hi + tail * 0.35
+                    x_out = x_inner_hi + min(tail * 0.72, tail * 0.35 + step_ft)
+                else:
+                    x_in = h_span_end + no_oh_offset
+                    x_out = x_in + step_ft
+
+            line_in = DB.Line.CreateBound(DB.XYZ(x_in, y_lo - 1.0, z_plane), DB.XYZ(x_in, y_hi + 1.0, z_plane))
+            if _create_dim_subtx(revit_doc, target_view, line_in, refs, dim_type) is not None:
+                created_cnt += 1
+            if include_overall and len(refs) > 2:
+                line_out = DB.Line.CreateBound(DB.XYZ(x_out, y_lo - 1.0, z_plane), DB.XYZ(x_out, y_hi + 1.0, z_plane))
+                if _create_dim_subtx(revit_doc, target_view, line_out, [refs[0], refs[-1]], dim_type) is not None:
+                    created_cnt += 1
+
+    return created_cnt
+
+
 # -------------------------------------------------------------------
 # DATA MODELS FOR UI BINDING
 # -------------------------------------------------------------------
@@ -534,9 +712,11 @@ class CustomBayRow(object):
 
 
 class GridPreviewRow(object):
-    def __init__(self, index, axis_tag, name, coord_ft, bay_ft, span_start_ft, span_end_ft, unit_def):
+    def __init__(self, index, axis_tag, axis_slot_idx, name, coord_ft, bay_ft, span_start_ft, span_end_ft, unit_def):
         self.Index = str(index)
         self.axis_tag = axis_tag  # "X" or "Y"
+        self.axis_slot_idx = int(axis_slot_idx)
+        self.slot_key = (axis_tag, int(axis_slot_idx))
         self.Axis = "↕ X (Vertical)" if axis_tag == "X" else "↔ Y (Horizontal)"
         self.Name = name
         self.raw_name = name
@@ -546,6 +726,7 @@ class GridPreviewRow(object):
         self.span_end_ft = span_end_ft
         self.Status = "✅ Ready"
         self.can_create = True
+        self.IsSelected = True
 
         ukey = unit_def["key"]
         self.CoordDisplay = format_feet(coord_ft, ukey, signed=False, for_input=False)
@@ -569,6 +750,9 @@ class GridGeneratorWindow(forms.WPFWindow):
         self.x_custom_bays = []
         self.y_custom_bays = []
         self.preview_items = []
+        self.name_overrides = {}
+        self.coord_overrides = {}
+        self.selected_overrides = {}
 
         # 1. Populate All 10 Revit Length Units & Auto-Detect Project Default
         for u in UNIT_DEFS:
@@ -626,7 +810,9 @@ class GridGeneratorWindow(forms.WPFWindow):
         self.ref_x_options.sort(key=lambda o: o.coord_ft)
         self.ref_y_options.sort(key=lambda o: o.coord_ft)
 
-        # 4. Apply unit defaults OR restore saved state
+        # 4. Populate Dimension Options & Restore State
+        self.populate_dimension_options()
+
         if saved_state:
             self.restore_state(saved_state)
         else:
@@ -650,7 +836,40 @@ class GridGeneratorWindow(forms.WPFWindow):
         self.update_origin_panel_visibility()
         self.update_axis_mode_visibility("X")
         self.update_axis_mode_visibility("Y")
+        self.update_dim_controls_enabled()
         self.update_preview()
+
+    def populate_dimension_options(self):
+        self.dim_view_options = collect_grid_dim_views(doc)
+        self.TargetDimViewCombo.Items.Clear()
+        if self.dim_view_options:
+            for lbl, _ in self.dim_view_options:
+                self.TargetDimViewCombo.Items.Add(lbl)
+            self.TargetDimViewCombo.SelectedIndex = 0
+        else:
+            self.TargetDimViewCombo.Items.Add("(No 2D Plan views found)")
+            self.TargetDimViewCombo.SelectedIndex = 0
+            self.AddDimsCB.IsChecked = False
+            self.AddDimsCB.IsEnabled = False
+
+        self.dim_types, def_idx = get_linear_dimension_types(doc)
+        self.DimTypeCombo.Items.Clear()
+        for dt in self.dim_types:
+            self.DimTypeCombo.Items.Add(get_elem_name(dt))
+        if self.dim_types:
+            self.DimTypeCombo.SelectedIndex = def_idx
+
+    def update_dim_controls_enabled(self):
+        enabled = bool(self.AddDimsCB.IsChecked) and bool(self.dim_view_options)
+        self.TargetDimViewCombo.IsEnabled = enabled
+        self.DimXSideCombo.IsEnabled = enabled
+        self.DimYSideCombo.IsEnabled = enabled
+        self.OverallDimCB.IsEnabled = enabled
+        self.DimTypeCombo.IsEnabled = enabled
+
+    def on_add_dims_changed(self, sender, e):
+        if self._ready:
+            self.update_dim_controls_enabled()
 
     def apply_defaults_for_unit(self, unit_key):
         d = UNIT_DEFAULTS.get(unit_key, UNIT_DEFAULTS["mm"])
@@ -735,10 +954,21 @@ class GridGeneratorWindow(forms.WPFWindow):
             tb.TextChanged += self.on_any_input_changed
 
         self.AutoUniqueCB.Click += self.on_any_input_changed
+        self.PreviewCheckAllBtn.Click += self.on_preview_check_all
+        self.PreviewUncheckAllBtn.Click += self.on_preview_uncheck_all
+        self.ResetEditsBtn.Click += self.on_reset_edits
+        self.AddDimsCB.Click += self.on_add_dims_changed
         self.RefreshPreviewBtn.Click += self.on_any_input_changed
         self.HelpBtn.Click += self.on_show_help
         self.CreateBtn.Click += self.on_create_grids
         self.CancelBtn.Click += self.on_cancel
+
+        try:
+            self.PreviewList.AddHandler(CheckBox.ClickEvent, RoutedEventHandler(self.on_preview_checkbox_click))
+            self.PreviewList.AddHandler(UIElement.LostFocusEvent, RoutedEventHandler(self.on_preview_cell_lost_focus))
+            self.PreviewList.AddHandler(UIElement.KeyDownEvent, KeyEventHandler(self.on_preview_cell_keydown))
+        except Exception:
+            pass
 
     # ---------------------------------------------------------------
     # STATE EXPORT / RESTORE (FOR CLEAN RE-OPEN AFTER PICK POINT)
@@ -758,6 +988,15 @@ class GridGeneratorWindow(forms.WPFWindow):
             "enable_y": bool(self.EnableYCB.IsChecked),
             "active_tab": self.AxisTabs.SelectedIndex,
             "auto_unique": bool(self.AutoUniqueCB.IsChecked),
+            "name_overrides": dict(self.name_overrides),
+            "coord_overrides": dict(self.coord_overrides),
+            "selected_overrides": dict(self.selected_overrides),
+            "add_dims": bool(self.AddDimsCB.IsChecked),
+            "dim_view_idx": self.TargetDimViewCombo.SelectedIndex,
+            "dim_x_side_idx": self.DimXSideCombo.SelectedIndex,
+            "dim_y_side_idx": self.DimYSideCombo.SelectedIndex,
+            "overall_dim": bool(self.OverallDimCB.IsChecked),
+            "dim_type_idx": self.DimTypeCombo.SelectedIndex,
             # X settings
             "x_uniform": bool(self.XUniformRadio.IsChecked),
             "x_include_start": bool(self.XIncludeStartCB.IsChecked),
@@ -811,6 +1050,19 @@ class GridGeneratorWindow(forms.WPFWindow):
         self.EnableYCB.IsChecked = st.get("enable_y", True)
         self.AxisTabs.SelectedIndex = st.get("active_tab", 0)
         self.AutoUniqueCB.IsChecked = st.get("auto_unique", True)
+        self.name_overrides = dict(st.get("name_overrides", {}))
+        self.coord_overrides = dict(st.get("coord_overrides", {}))
+        self.selected_overrides = dict(st.get("selected_overrides", {}))
+        self.AddDimsCB.IsChecked = st.get("add_dims", False)
+        if 0 <= st.get("dim_view_idx", -1) < self.TargetDimViewCombo.Items.Count:
+            self.TargetDimViewCombo.SelectedIndex = st["dim_view_idx"]
+        if 0 <= st.get("dim_x_side_idx", -1) < self.DimXSideCombo.Items.Count:
+            self.DimXSideCombo.SelectedIndex = st["dim_x_side_idx"]
+        if 0 <= st.get("dim_y_side_idx", -1) < self.DimYSideCombo.Items.Count:
+            self.DimYSideCombo.SelectedIndex = st["dim_y_side_idx"]
+        self.OverallDimCB.IsChecked = st.get("overall_dim", True)
+        if 0 <= st.get("dim_type_idx", -1) < self.DimTypeCombo.Items.Count:
+            self.DimTypeCombo.SelectedIndex = st["dim_type_idx"]
 
         # X axis
         self.XUniformRadio.IsChecked = st.get("x_uniform", True)
@@ -1162,18 +1414,31 @@ class GridGeneratorWindow(forms.WPFWindow):
 
         planned = []
         auto_seq_idx = 0
-        for coord_ft, delta_ft, override_name in positions:
+        prev_effective_coord = start_coord_ft
+        for axis_slot_idx, (coord_ft, delta_ft, override_name) in enumerate(positions, 1):
+            slot_key = (axis, axis_slot_idx)
+            if slot_key in self.coord_overrides:
+                coord_ft = float(self.coord_overrides[slot_key])
+                delta_ft = 0.0 if (axis_slot_idx == 1 and include_start) else (coord_ft - prev_effective_coord)
+            elif axis_slot_idx == 1 and include_start:
+                delta_ft = 0.0
+            else:
+                delta_ft = coord_ft - prev_effective_coord
+            prev_effective_coord = coord_ft
+
             if override_name:
-                cname = override_name
+                auto_name = override_name
             elif is_num:
                 val = num_start + (auto_seq_idx * step_val)
-                cname = "{0}{1}{2}".format(prefix, val, suffix)
+                auto_name = "{0}{1}{2}".format(prefix, val, suffix)
                 auto_seq_idx += 1
             else:
                 val = max(1, alpha_start + (auto_seq_idx * step_val))
-                cname = "{0}{1}{2}".format(prefix, int_to_alpha(val, skip_io=skip_io), suffix)
+                auto_name = "{0}{1}{2}".format(prefix, int_to_alpha(val, skip_io=skip_io), suffix)
                 auto_seq_idx += 1
-            planned.append((coord_ft, delta_ft, cname))
+
+            cname = self.name_overrides[slot_key] if (slot_key in self.name_overrides and self.name_overrides[slot_key].strip()) else auto_name
+            planned.append((axis_slot_idx, coord_ft, delta_ft, cname))
 
         return planned
 
@@ -1229,10 +1494,11 @@ class GridGeneratorWindow(forms.WPFWindow):
         x_plan = self.build_axis_plan("X", start_x_ft) if bool(self.EnableXCB.IsChecked) else []
         y_plan = self.build_axis_plan("Y", start_y_ft) if bool(self.EnableYCB.IsChecked) else []
 
-        y_coords = [p[0] for p in y_plan]
-        x_coords = [p[0] for p in x_plan]
+        y_coords = [p[1] for p in y_plan]
+        x_coords = [p[1] for p in x_plan]
         v_span_start, v_span_end = self.compute_span_bounds(y_coords, ref_y_coord, start_y_ft, overhang_ft, single_len_ft)
         h_span_start, h_span_end = self.compute_span_bounds(x_coords, ref_x_coord, start_x_ft, overhang_ft, single_len_ft)
+        self._last_span_meta = (v_span_start, v_span_end, h_span_start, h_span_end, overhang_ft)
 
         auto_unique = bool(self.AutoUniqueCB.IsChecked)
         used_names = set(self.existing_names)
@@ -1240,30 +1506,129 @@ class GridGeneratorWindow(forms.WPFWindow):
         self.preview_items = []
         row_idx = 1
 
-        for coord_ft, delta_ft, cand_name in x_plan:
-            row = GridPreviewRow(row_idx, "X", cand_name, coord_ft, delta_ft, v_span_start, v_span_end, udef)
+        for slot_idx, coord_ft, delta_ft, cand_name in x_plan:
+            row = GridPreviewRow(row_idx, "X", slot_idx, cand_name, coord_ft, delta_ft, v_span_start, v_span_end, udef)
             self._apply_uniqueness_status(row, cand_name, used_names, auto_unique)
+            row.IsSelected = bool(self.selected_overrides.get(row.slot_key, True)) if row.can_create else False
             self.preview_items.append(row)
             row_idx += 1
 
-        for coord_ft, delta_ft, cand_name in y_plan:
-            row = GridPreviewRow(row_idx, "Y", cand_name, coord_ft, delta_ft, h_span_start, h_span_end, udef)
+        for slot_idx, coord_ft, delta_ft, cand_name in y_plan:
+            row = GridPreviewRow(row_idx, "Y", slot_idx, cand_name, coord_ft, delta_ft, h_span_start, h_span_end, udef)
             self._apply_uniqueness_status(row, cand_name, used_names, auto_unique)
+            row.IsSelected = bool(self.selected_overrides.get(row.slot_key, True)) if row.can_create else False
             self.preview_items.append(row)
             row_idx += 1
 
         self.PreviewList.ItemsSource = None
         self.PreviewList.ItemsSource = self.preview_items
+        self._update_preview_summary()
 
-        ready_x = sum(1 for r in self.preview_items if r.axis_tag == "X" and r.can_create)
-        ready_y = sum(1 for r in self.preview_items if r.axis_tag == "Y" and r.can_create)
+    def _update_preview_summary(self):
+        ready_x = sum(1 for r in self.preview_items if r.axis_tag == "X" and r.can_create and r.IsSelected)
+        ready_y = sum(1 for r in self.preview_items if r.axis_tag == "Y" and r.can_create and r.IsSelected)
         skipped = sum(1 for r in self.preview_items if not r.can_create)
+        edit_cnt = len(self.name_overrides) + len(self.coord_overrides)
 
         self.PreviewHeaderLabel.Text = "Computed Grids Preview ({0} items):".format(len(self.preview_items))
         summary = "Ready: {0} Vertical + {1} Horizontal = {2} Grid(s)".format(ready_x, ready_y, ready_x + ready_y)
+        if edit_cnt > 0:
+            summary += " | Edited: {0}".format(edit_cnt)
         if skipped > 0:
             summary += " | Skipped duplicates: {0}".format(skipped)
         self.SummaryLabel.Text = summary
+
+    def _commit_preview_textbox(self, tb):
+        if not isinstance(tb, TextBox):
+            return False
+        row = getattr(tb, "DataContext", None)
+        if not isinstance(row, GridPreviewRow):
+            return False
+        tag = getattr(tb, "Tag", None)
+        ukey = self.current_unit()["key"]
+
+        if tag == "Name":
+            txt = (tb.Text or "").strip()
+            if txt:
+                self.name_overrides[row.slot_key] = txt
+                row.raw_name = txt
+            else:
+                self.name_overrides.pop(row.slot_key, None)
+            return True
+        elif tag == "Coord":
+            val_ft = parse_length_to_feet(tb.Text, ukey)
+            if val_ft is not None:
+                self.coord_overrides[row.slot_key] = val_ft
+                row.coord_ft = val_ft
+                return True
+        elif tag == "Bay":
+            bay_ft = parse_length_to_feet(tb.Text, ukey)
+            if bay_ft is not None:
+                prev_coord = None
+                if row.axis_slot_idx == 1:
+                    start_tb = self.StartXInput if row.axis_tag == "X" else self.StartYInput
+                    prev_coord = parse_length_to_feet(start_tb.Text, ukey)
+                else:
+                    prev_key = (row.axis_tag, row.axis_slot_idx - 1)
+                    for r in self.preview_items:
+                        if r.slot_key == prev_key:
+                            prev_coord = r.coord_ft
+                            break
+                if prev_coord is not None:
+                    new_coord = prev_coord + bay_ft
+                    self.coord_overrides[row.slot_key] = new_coord
+                    row.coord_ft = new_coord
+                    return True
+        return False
+
+    def on_preview_cell_lost_focus(self, sender, e):
+        if not self._ready:
+            return
+        src = e.OriginalSource
+        if isinstance(src, TextBox):
+            self._commit_preview_textbox(src)
+            if not self.PreviewList.IsKeyboardFocusWithin:
+                self.update_preview()
+            else:
+                self._update_preview_summary()
+
+    def on_preview_cell_keydown(self, sender, e):
+        if not self._ready:
+            return
+        if e.Key == Key.Return and isinstance(e.OriginalSource, TextBox):
+            self._commit_preview_textbox(e.OriginalSource)
+            self.update_preview()
+            e.Handled = True
+
+    def on_preview_checkbox_click(self, sender, e):
+        if isinstance(e.OriginalSource, CheckBox):
+            row = getattr(e.OriginalSource, "DataContext", None)
+            if isinstance(row, GridPreviewRow):
+                self.selected_overrides[row.slot_key] = bool(e.OriginalSource.IsChecked)
+            self._update_preview_summary()
+
+    def on_preview_check_all(self, sender, e):
+        for r in self.preview_items:
+            if r.can_create:
+                self.selected_overrides[r.slot_key] = True
+                r.IsSelected = True
+        self.PreviewList.ItemsSource = None
+        self.PreviewList.ItemsSource = self.preview_items
+        self._update_preview_summary()
+
+    def on_preview_uncheck_all(self, sender, e):
+        for r in self.preview_items:
+            self.selected_overrides[r.slot_key] = False
+            r.IsSelected = False
+        self.PreviewList.ItemsSource = None
+        self.PreviewList.ItemsSource = self.preview_items
+        self._update_preview_summary()
+
+    def on_reset_edits(self, sender, e):
+        self.name_overrides = {}
+        self.coord_overrides = {}
+        self.selected_overrides = {}
+        self.update_preview()
 
     def _apply_uniqueness_status(self, row, cand_name, used_names, auto_unique):
         if cand_name not in used_names:
@@ -1329,9 +1694,11 @@ class GridGeneratorWindow(forms.WPFWindow):
                     <TextBlock TextWrapping="Wrap" Margin="0,0,0,5"><Bold>Uniform Spacing vs Custom Bays / Pattern:</Bold> Uniform repeats one equal spacing N times. Custom Bays lets you enter varying structural bays using Quick Pattern multipliers (e.g. 3x6000, 4500, 2x5000 or 3x20'-0&quot;, 15'-6&quot;) or add bays row-by-row with optional custom names (like sub-grid 1A).</TextBlock>
                     <TextBlock TextWrapping="Wrap" Margin="0,0,0,10"><Bold>Array Direction:</Bold> Sets whether grids step Right (+X) / Left (-X) for Vertical grids, or Up (+Y) / Down (-Y) for Horizontal grids.</TextBlock>
 
-                    <TextBlock Text="3. NAMING &amp; PREVIEW" FontWeight="Bold" Foreground="#007ACC" FontSize="13" Margin="0,4,0,6"/>
+                    <TextBlock Text="3. NAMING, INLINE EDITING &amp; DIMENSIONS" FontWeight="Bold" Foreground="#007ACC" FontSize="13" Margin="0,4,0,6"/>
                     <TextBlock TextWrapping="Wrap" Margin="0,0,0,5"><Bold>Naming Style / Start / Step / Prefix / Suffix:</Bold> Choose Numeric (1, 2, 3) or Alphabetic (A, B, C), starting value, step increment (use 2 for odd/even grids or -1 for descending), and optional Prefix/Suffix.</TextBlock>
                     <TextBlock TextWrapping="Wrap" Margin="0,0,0,5"><Bold>Skip I, O:</Bold> Follows structural drafting standards by skipping letters I and O so they are never confused with 1 and 0.</TextBlock>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,5"><Bold>Inline Preview Editing (✎):</Bold> Click directly on any Grid Name, Position, or Bay / Delta cell in the preview table to customize individual grids (press Enter or click outside to refresh). Use Check All / Uncheck All to toggle rows or Reset Edits to restore auto values.</TextBlock>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,5"><Bold>Add Dimensions Between Grids:</Bold> Automatically places bay-by-bay and optional overall dimensions in your chosen Plan / Structural Plan view (including the starting reference grid when extending bays).</TextBlock>
                     <TextBlock TextWrapping="Wrap" Margin="0,0,0,10"><Bold>Auto-adjust duplicate names:</Bold> Revit requires unique grid names. If '1' already exists in the project, this renames the new grid to '1 (2)' automatically; if unchecked, conflicting rows are marked Exists (Skip).</TextBlock>
 
                     <TextBlock Text="4. HOW TO USE (QUICK STEPS)" FontWeight="Bold" Foreground="#2EA44F" FontSize="13" Margin="0,4,0,6"/>
@@ -1357,8 +1724,14 @@ class GridGeneratorWindow(forms.WPFWindow):
             forms.alert("Unable to open Field Guide:\n{0}".format(ex), title="Grid Generator Guide")
 
     def on_create_grids(self, sender, e):
+        try:
+            focused = Keyboard.FocusedElement
+            if isinstance(focused, TextBox):
+                self._commit_preview_textbox(focused)
+        except Exception:
+            pass
         self.update_preview()
-        ready_items = [r for r in self.preview_items if r.can_create]
+        ready_items = [r for r in self.preview_items if r.can_create and r.IsSelected]
         if not ready_items:
             forms.alert(
                 "No grids are queued for creation.\n"
@@ -1374,9 +1747,34 @@ class GridGeneratorWindow(forms.WPFWindow):
 
         z_bot, z_top = get_project_level_z_extents()
 
+        add_dims = bool(self.AddDimsCB.IsChecked) and bool(self.dim_view_options)
+        target_dim_view = None
+        if add_dims:
+            dv_idx = self.TargetDimViewCombo.SelectedIndex
+            if 0 <= dv_idx < len(self.dim_view_options):
+                target_dim_view = self.dim_view_options[dv_idx][1]
+        dim_type = None
+        dt_idx = self.DimTypeCombo.SelectedIndex
+        if 0 <= dt_idx < len(self.dim_types):
+            dim_type = self.dim_types[dt_idx]
+        x_side_mode = ["Top", "Bottom", "Both"][max(0, min(2, self.DimXSideCombo.SelectedIndex))]
+        y_side_mode = ["Left", "Right", "Both"][max(0, min(2, self.DimYSideCombo.SelectedIndex))]
+        include_overall = bool(self.OverallDimCB.IsChecked)
+
+        x_grid_pairs = []
+        y_grid_pairs = []
+        if not bool(self.OriginCoordsRadio.IsChecked):
+            rx = self.RefXGridCombo.SelectedIndex - 1
+            if 0 <= rx < len(self.ref_x_options):
+                x_grid_pairs.append((self.ref_x_options[rx].coord_ft, self.ref_x_options[rx].grid))
+            ry = self.RefYGridCombo.SelectedIndex - 1
+            if 0 <= ry < len(self.ref_y_options):
+                y_grid_pairs.append((self.ref_y_options[ry].coord_ft, self.ref_y_options[ry].grid))
+
         created_rows = []
         error_rows = []
         created_count = 0
+        dim_count = 0
 
         with revit.Transaction("LUDARP: Generate Grids"):
             for item in ready_items:
@@ -1405,6 +1803,10 @@ class GridGeneratorWindow(forms.WPFWindow):
                             pass
 
                     new_grid.Name = item.raw_name
+                    if item.axis_tag == "X":
+                        x_grid_pairs.append((item.coord_ft, new_grid))
+                    else:
+                        y_grid_pairs.append((item.coord_ft, new_grid))
                     created_count += 1
                     created_rows.append([
                         item.Index,
@@ -1424,11 +1826,25 @@ class GridGeneratorWindow(forms.WPFWindow):
                         "❌ {0}".format(ex)
                     ])
 
+            if add_dims and target_dim_view is not None and (x_grid_pairs or y_grid_pairs):
+                try:
+                    doc.Regenerate()
+                except Exception:
+                    pass
+                v_s0, v_s1, h_s0, h_s1, oh_ft = getattr(self, "_last_span_meta", (0.0, 20.0, 0.0, 20.0, 0.0))
+                dim_count = create_grid_dimensions(
+                    doc, target_dim_view,
+                    x_grid_pairs, y_grid_pairs,
+                    v_s0, v_s1, h_s0, h_s1, oh_ft,
+                    x_side_mode, y_side_mode, include_overall, dim_type
+                )
+
         self.Close()
 
         output.print_md("# 📐 Grid Generator Results")
+        dim_summary = " | **Dimensions Created:** `{0}` in `{1}`".format(dim_count, get_elem_name(target_dim_view)) if (add_dims and target_dim_view is not None) else ""
         output.print_md(
-            "**Total Created:** `{0}` | ❌ Failed: `{1}`".format(created_count, len(error_rows))
+            "**Total Created:** `{0}` | ❌ Failed: `{1}`{2}".format(created_count, len(error_rows), dim_summary)
         )
         output.print_md("---")
         output.print_table(

@@ -1,8 +1,8 @@
 # 📘 LUDARP PyRevit Toolkit
 
 **Author:** PRADUL P  
-**Date:** 2026-12-09  
-**Version:** 2.1  
+**Date:** 2026-12-14  
+**Version:** 2.2  
 
 ---
 
@@ -23,7 +23,7 @@ The tools are organized under the **LUDARP** tab in the pyRevit ribbon across fo
 | **Reset** | FilterOverride (Manage) | Clear all overrides to return filters to project default settings. |
 | **Calculator** | Calculator | Extract and convert numeric data from levels, dimensions, or points. |
 | **Calc History** | Calculator | View recent calculation history, copy previous results, and export to CSV. |
-| **Level Creator** | Levels & Grids | Batch create building levels with uniform or custom offsets and live elevation preview. |
+| **Level Creator** | Levels & Grids | Batch create levels across all 10 Revit Length units with quick patterns and flexible naming. |
 | **Grid Generator** | Levels & Grids | Batch create orthogonal X & Y grids with uniform/custom bays across all 10 Revit unit types. |
 | **Grid Rename** | Levels & Grids | Renumber structural/architectural grids based on geometric coordinates (X/Y). |
 | **Views Generator** | Views | Generate floor and ceiling plans for Architecture, Structure, MEP, and Coordination. |
@@ -94,13 +94,13 @@ The tools are organized under the **LUDARP** tab in the pyRevit ribbon across fo
 **Example:** Export a list of all operations performed today to a CSV spreadsheet for logging or coordination documentation.
 
 ### 3.8 Level Creator
-**Purpose:** Batch create multiple levels with uniform height intervals or custom elevations from a reference datum level.  
+**Purpose:** Batch create multiple levels from an existing reference level or manual elevation across all 10 Revit Length unit types (`mm`, `cm`, `dm`, `m`, `m-cm`, `ft`, `ft-in`, `in`, `frac in`, `US Survey ft`), with quick height patterns and customizable naming sequences.  
 **Procedure:**
-1. Select the **Reference Base Level** from the dropdown.
-2. Choose between **Uniform Spacing** (specifying offset distance, count, and direction above/below) or **Custom per Level** (defining names and relative offsets).
-3. Preview target elevations dynamically in millimeters.
-4. Click **Create Levels** to generate all levels in a single transaction.  
-**Example:** Generate Levels 02 through 15 with 3,500 mm floor-to-floor height above Level 01.
+1. Choose **Base Datum** (`From Existing Level` or `Manual Elevation`) and confirm **Input Unit** (auto-detected) and **Revit Level Type**.
+2. Select **Uniform Spacing** (`Floor-to-Floor`, `Number of Levels`, `Above (+)` / `Below (-)`) or **Custom Heights / Pattern** (e.g., `3x3500, 4000, 2x3200` or manual rows interpreted as steps or absolute offsets).
+3. Configure **Naming Style** (`1, 2, 3` or `A, B, C`), **Start**, **Step**, **Zero Pad**, **Prefix**, **Suffix**, **Skip I, O**, and optional **+ Elev tag**.
+4. Review or **edit rows directly** inside the live preview table (`Level Name`, `Absolute Elev`, `Floor-to-Floor`, `Use` checkboxes, `Check All / Uncheck All`, `↺ Reset Edits`), optionally enable **Add Dimensions Between Levels** (choosing Target Elevation/Section View, Left/Right/Both, `+ Overall`, and Style), and click **Create Levels**.  
+**Example:** Generate `Level 02` through `Level 15` with `3.50 m` floor-to-floor spacing (or `11'-6"` in imperial) and `Pad = 2` above `Level 01`.
 
 ### 3.9 Grid Generator
 **Purpose:** Batch create complete orthogonal Vertical (X) and Horizontal (Y) structural grid systems from an origin, picked plan point, or existing grid, supporting all 10 Revit Length unit types (`mm`, `cm`, `dm`, `m`, `m-cm`, `ft`, `ft-in`, `in`, `frac in`, `US Survey ft`).
@@ -124,8 +124,8 @@ The tools are organized under the **LUDARP** tab in the pyRevit ribbon across fo
 1. Set **Base Origin** (keep `(0,0)`, click **📍 Pick Point in View**, or select an **Existing Grid**).
 2. Confirm **Input Unit**, **Revit Grid Type**, **Overhang**, and **Single-Axis Len**.
 3. Enable X and/or Y axes and configure **Uniform Spacing** or **Custom Bays / Pattern** + naming options on each tab.
-4. Review the **Computed Grids Preview** table (`Position`, `Bay / Delta`, `Line Span`, `Status`).
-5. Click **Create Grids** to generate all grids across project level vertical extents in a single transaction.  
+4. Review or **edit rows directly** inside the **Computed Grids Preview** table (`Grid Name`, `Position`, `Bay / Delta`, `Use` checkboxes, `Check All / Uncheck All`, `↺ Reset Edits`), optionally enable **Add Dimensions Between Grids** (choosing Plan View, X/Y placement sides, `+ Overall`, and Style), and click **Create Grids**.
+5. Generates all grids (across project level vertical extents) and optional grid dimensions in a single transaction.  
 **Example:** Create a 5×4 orthogonal grid (`1–5` at `20'-0"` spacing along X, `A–D` at `20'-0"` spacing along Y) with `10'-0"` overhang around the perimeter.
 
 ### 3.10 Grid Rename
@@ -197,11 +197,11 @@ The tools listed below are currently maintained and tested inside `testing.exten
 - **Discipline Preset Bundles:** Pre-configured filters for Worksets, Architecture, Structure, Mechanical (HVAC), Electrical, Plumbing, and Fire Safety.
 - **Custom Rule Builder & View Assignment:** Multi-category rule builder with batch comma-separated value generation and automatic assignment to the active view or chosen View Templates.
 
-### 4.3 Workset Creator
-**Purpose:** Batch create Revit worksets in workshared models with validation and formatting controls.  
+### 4.3 Workset Creator & Editor *(v1.1)*
+**Purpose:** Batch create, inline-edit, rename, and configure default visibility for Revit worksets in workshared models.  
 **Key Features:**
-- **Preset Bundles & Batch Import:** Built-in bundles (**ISO 19650 Standard**, **Architecture**, **Structure**, **MEP Building Services**, **Linked Models & References**), multiline paste import, and manual entry.
-- **Pre-Flight Queue Check:** Prefix/suffix formatting, `UPPERCASE` toggle, live queue table detecting existing model worksets and duplicates, and clean output reporting.
+- **Create Worksets Tab:** Built-in bundles (**ISO 19650 Standard**, **Architecture**, **Structure**, **MEP Building Services**, **Linked Models & References**), multiline paste import, manual entry, `Find`/`Replace`/Prefix/Suffix/`UPPERCASE` formatting, inline preview editing (`Final Workset Name`, `Visible`), and duplicate/invalid character protection.
+- **Edit Existing Worksets Tab:** Lists all existing model `UserWorkset`s for inline renaming or batch formatting across checked rows, default view visibility toggling (`WorksetDefaultVisibilitySettings`), and safe 2-pass `WorksetTable.RenameWorkset` updates.
 
 ### 4.4 Hyperlink & Smart PDF Suite (`Links` Panel + `file-exported.py` Hook)
 **Purpose:** Attach web URLs or local specification files to Revit elements and preserve clickable hyperlinks inside exported PDFs.  
@@ -250,6 +250,7 @@ The tools listed below are currently maintained and tested inside `testing.exten
 - **2.0 (2026-11-02):** Major Release: Added **Levels & Grids** panel (`Level Creator`, `Grid Rename`) and **Views** panel (`Views Generator`, `Views Renamer` with natural sorting and ISO 19650 naming standards).
 - **2.1 (2026-12-09):** Added **Grid Generator** to the **Levels & Grids** panel with full orthogonal X/Y generation, all 10 Revit Length unit types, quick bay patterns, pick-point/reference-grid support, built-in Field Guide, and complete UI field documentation.
 - **2.1.1 (2026-12-09):** Added comprehensive **Upcoming Tools (In Testing Phase)** catalog documenting `Auto Dimension`, `Filter Creator`, `Workset Creator`, `Links & PDF Hyperlink Suite`, `Inspect`, `Model`, and `Utilities` tools.
+- **2.2 (2026-12-14):** Upgraded **Level Creator** with `level_engine.py`, all 10 Revit Length units, quick height patterns, full naming controls, and **inline preview editing**; added **inline preview editing** + automatic **Add Dimensions Between Grids / Levels** across both **Grid Generator** and **Level Creator**; updated **Workset Creator & Editor (v1.1)** in Testing Phase docs.
 
 ---
 *Developed with ❤️ for BIM Efficiency.*

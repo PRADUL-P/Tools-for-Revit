@@ -1,0 +1,14 @@
+{
+  "builtin": "False",
+  "default_enabled": "True",
+  "type": "extension",
+  "rocket_mode_compatible": "True",
+  "name": "LUDARP",
+  "description": "pyRevit Toolkit for Autodesk Revit — Manage View Filters & Graphic Overrides, Numeric Calculations & CSV History, Orthogonal Levels & Grids across all 10 Revit Units with inline editing & auto-dimensioning, and ISO 19650 Multi-Discipline Views.",
+  "author": "PRADUL P",
+  "author_profile": "https://github.com/PRADUL-P",
+  "url": "https://github.com/PRADUL-P/Tools-for-Revit.git",
+  "website": "https://github.com/PRADUL-P/Tools-for-Revit",
+  "image": "https://raw.githubusercontent.com/PRADUL-P/Tools-for-Revit/main/assets/ludarp_banner.jpg",
+  "dependencies": []
+}
