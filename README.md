@@ -287,7 +287,6 @@ Tools-for-Revit/
 ├── README.md                          # Repository overview & icon catalog
 ├── Toolkit_Documentation.md           # Step-by-step operator manual
 ├── CHANGELOG.md                       # Complete release changelog
-├── CONTRIBUTING.md                    # Developer guidelines (IronPython 2.7 / Revit API)
 └── LICENSE                            # MIT License
 ```
 
@@ -298,7 +297,6 @@ Tools-for-Revit/
 - **Operator Manual (Markdown):** [Toolkit_Documentation.md](Toolkit_Documentation.md)
 - **Extended Guides &amp; Video Walkthroughs:** [Google Docs Guide](https://docs.google.com/document/d/1nRQzLRm3OhiO2Sk9U9_LbsX1GeMMbyRr5TSLWfxd8Bk/edit?usp=sharing)
 - **Bug Reports &amp; Feature Ideas:** [Open a GitHub Issue](https://github.com/PRADUL-P/Tools-for-Revit/issues/new/choose)
-- **Contributing:** Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a Pull Request.
 
 ---
 

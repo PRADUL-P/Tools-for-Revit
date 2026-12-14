@@ -29,7 +29,7 @@ Active tools being tested before graduating into upcoming **LUDARP** releases:
   - **Inline Preview Editing**: Edit X/Y Grid Names, Axis Positions, or Bay Spacing inline (`Use` / `Check All` / `Uncheck All` / `↺ Reset Edits`).
   - **Auto Dimensions Between Grids**: Place continuous bay-by-bay and overall dimension strings across any Floor/Structural Plan view (`Top`/`Bottom` for X grids, `Left`/`Right` for Y grids, or `Both Sides`).
 - **Repository & Documentation Polish:**
-  - Embedded custom `96x96` tool icons across every released and upcoming tool in [`README.md`](README.md), added promotional hero banner & ribbon screenshot, `extension.json`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `.gitignore`, and GitHub issue templates.
+  - Embedded custom `96x96` tool icons across every released and upcoming tool in [`README.md`](README.md), added promotional hero banner & ribbon screenshot, `extension.json`, `LICENSE`, `CHANGELOG.md`, `.gitignore`, and GitHub issue templates.
 
 ---
 
